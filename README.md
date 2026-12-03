@@ -65,3 +65,16 @@ powershell -ExecutionPolicy Bypass -File scripts\deploy-windows.ps1 -PublishDir 
 
 # Every update after that
 powershell -ExecutionPolicy Bypass -File scripts\deploy-windows.ps1 -PublishDir D:\RFQ-BOM
+
+==> Configuring service RFQ-BOM
+Service "RFQ-BOM" installed successfully!
+Firewall rule 'RFQ-BOM (TCP 3001)' created.
+
+==> Starting service
+RFQ-BOM: Unexpected status SERVICE_START_PENDING in response to START control.
+'C:\ai_tools\fd\nssm.exe start RFQ-BOM' failed with exit code 1
+発生場所 D:\src\RFQ-BOM-Control\scripts\deploy-windows.ps1:69 文字:32
++ ... DE -ne 0) { throw "'$Exe $($Arguments -join ' ')' failed with exit co ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: ('C:\ai_tools\fd...ith exit code 1:String) [], RuntimeException
+    + FullyQualifiedErrorId : 'C:\ai_tools\fd\nssm.exe start RFQ-BOM' failed with exit code 1
