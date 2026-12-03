@@ -1,61 +1,47 @@
+import Database from 'better-sqlite3';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { DATA_DIR } from '../config.mjs';
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const SCHEMA_PATH = path.join(__dirname, 'schema.sql');
 const DB_PATH = path.join(DATA_DIR, 'rfq.db');
 
-const quote = (value) => `'${String(value ?? '').replaceAll("'", "''")}'`;
-const identifier = (value) => {
-  const safe = String(value || '').replace(/[^a-zA-Z0-9_]/g, '');
-  if (!safe) throw new Error('Invalid SQLite identifier');
-  return `"${safe}"`;
-};
-
-const runSql = (sql) => {
-  const raw = execFileSync('/usr/bin/sqlite3', ['-json', '-cmd', '.timeout 5000', DB_PATH, sql], {
-    encoding: 'utf8',
-    timeout: 10000,
-    maxBuffer: 32 * 1024 * 1024
-  }).trim();
-  return raw ? JSON.parse(raw) : [];
-};
-
 export function createStore(dbPath) {
+  const db = new Database(dbPath);
+  db.pragma('journal_mode = WAL');
+  db.pragma('synchronous = NORMAL');
+  db.exec(readFileSync(SCHEMA_PATH, 'utf8'));
+
   return {
     readAll(table) {
-      const out = [];
-      for (const r of runSql(`SELECT data FROM ${identifier(table)}`)) {
-        try {
-          out.push(JSON.parse(r.data));
-        } catch {
-          console.error(`SqliteStore: skipping corrupt row in "${table}"`);
-        }
-      }
-      return out;
+      return db.prepare(`SELECT data FROM "${table}"`).all().map((r) => JSON.parse(r.data));
     },
 
     upsert(table, record, extraCols = {}) {
       const allCols = { ...extraCols, data: JSON.stringify(record) };
-      const cols = Object.keys(allCols).map(identifier).join(', ');
-      const values = Object.values(allCols).map(quote).join(', ');
-      runSql(`INSERT OR REPLACE INTO ${identifier(table)} (${cols}) VALUES (${values});`);
+      const cols = Object.keys(allCols).map((c) => `"${c}"`).join(', ');
+      const placeholders = Object.keys(allCols).map((c) => `@${c}`).join(', ');
+      db.prepare(`INSERT OR REPLACE INTO "${table}" (${cols}) VALUES (${placeholders})`).run(allCols);
     },
 
     remove(table, idCol, idValue) {
-      runSql(`DELETE FROM ${identifier(table)} WHERE ${identifier(idCol)} = ${quote(idValue)};`);
-      return runSql(`SELECT changes() AS changes;`)[0]?.changes || 0;
+      return db.prepare(`DELETE FROM "${table}" WHERE "${idCol}" = ?`).run(idValue).changes;
     },
 
     writeAll(table, rows, toExtraCols = () => ({})) {
-      const statements = [`DELETE FROM ${identifier(table)};`];
-      for (const row of rows) {
-        const extraCols = toExtraCols(row);
-        const allCols = { ...extraCols, data: JSON.stringify(row) };
-        const cols = Object.keys(allCols).map(identifier).join(', ');
-        const values = Object.values(allCols).map(quote).join(', ');
-        statements.push(`INSERT INTO ${identifier(table)} (${cols}) VALUES (${values});`);
-      }
-      runSql(`BEGIN;${statements.join('')}COMMIT;`);
+      const tx = db.transaction(() => {
+        db.prepare(`DELETE FROM "${table}"`).run();
+        for (const row of rows) {
+          const extraCols = toExtraCols(row);
+          const allCols = { ...extraCols, data: JSON.stringify(row) };
+          const cols = Object.keys(allCols).map((c) => `"${c}"`).join(', ');
+          const placeholders = Object.keys(allCols).map((c) => `@${c}`).join(', ');
+          db.prepare(`INSERT INTO "${table}" (${cols}) VALUES (${placeholders})`).run(allCols);
+        }
+      });
+      tx();
     },
   };
 }

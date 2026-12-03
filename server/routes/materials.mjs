@@ -43,32 +43,19 @@ function detectConflicts(existing, incoming) {
   return { toAdd, toUpdate, conflicts };
 }
 
-const SORTERS = {
-  'date-desc': (a, b) => String(b.updatedAt || b.updated_at || '').localeCompare(String(a.updatedAt || a.updated_at || '')),
-  'date-asc': (a, b) => String(a.updatedAt || a.updated_at || '').localeCompare(String(b.updatedAt || b.updated_at || '')),
-  'mpn-asc': (a, b) => String(a.mpn || a.partNo || '').localeCompare(String(b.mpn || b.partNo || '')),
-  'mpn-desc': (a, b) => String(b.mpn || b.partNo || '').localeCompare(String(a.mpn || a.partNo || '')),
-  'price-desc': (a, b) => (Number(b.currentPrice) || 0) - (Number(a.currentPrice) || 0),
-  'price-asc': (a, b) => (Number(a.currentPrice) || 0) - (Number(b.currentPrice) || 0),
-};
-
 // GET /api/materials
 router.get('/', (req, res) => {
   const rows = getAll();
   const kw = String(req.query.keyword || '').trim().toLowerCase();
-  let filtered = kw
+  const filtered = kw
     ? rows.filter((r) =>
         [r.partNo, r.mpn, r.description, r.vendor, r.category].some((f) =>
           String(f || '').toLowerCase().includes(kw)
         )
       )
     : rows;
-  const sorter = SORTERS[String(req.query.sortBy || '')];
-  if (sorter) filtered = [...filtered].sort(sorter);
-  const pageNum = Number(req.query.page);
-  const sizeNum = Number(req.query.pageSize);
-  const page = Math.max(1, Number.isFinite(pageNum) ? pageNum : 1);
-  const pageSize = Math.min(500, Math.max(1, Number.isFinite(sizeNum) ? sizeNum : 50));
+  const page = Math.max(1, Number(req.query.page || 1));
+  const pageSize = Math.min(500, Math.max(1, Number(req.query.pageSize || 50)));
   const start = (page - 1) * pageSize;
   res.json({
     data: filtered.slice(start, start + pageSize),
@@ -123,7 +110,7 @@ router.delete('/:partNo', (req, res) => {
 router.post('/batch-delete', (req, res) => {
   const partNos = Array.isArray(req.body?.partNos) ? req.body.partNos.map(String) : [];
   const rows = getAll();
-  const next = rows.filter((r) => !partNos.includes(String(r.partNo)));
+  const next = rows.filter((r) => !partNos.includes(r.partNo));
   SqliteStore.writeAll(COLLECTION, next, toExtraCols);
   cache.invalidate(COLLECTION);
   SseBroadcaster.broadcast({ collection: COLLECTION, action: 'batch-delete', count: rows.length - next.length });

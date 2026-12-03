@@ -21,20 +21,13 @@ router.get('/', (req, res) => {
   let filtered = getAll();
   if (user) filtered = filtered.filter((r) => String(r.user_name || '').toLowerCase().includes(String(user).toLowerCase()));
   if (action && action !== 'All') filtered = filtered.filter((r) => r.action === action);
-  if (dateFrom) {
-    const dFrom = new Date(dateFrom);
-    if (Number.isFinite(dFrom.getTime())) {
-      filtered = filtered.filter((r) => r.timestamp >= dFrom.toISOString());
-    }
-  }
+  if (dateFrom) filtered = filtered.filter((r) => r.timestamp >= new Date(dateFrom).toISOString());
   if (dateTo) {
     const dTo = new Date(dateTo);
-    if (Number.isFinite(dTo.getTime())) {
-      dTo.setHours(23, 59, 59, 999);
-      filtered = filtered.filter((r) => r.timestamp <= dTo.toISOString());
-    }
+    dTo.setHours(23, 59, 59, 999);
+    filtered = filtered.filter((r) => r.timestamp <= dTo.toISOString());
   }
-  filtered = [...filtered].sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)));
+  filtered.sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)));
   res.json({ data: filtered, error: null });
 });
 
