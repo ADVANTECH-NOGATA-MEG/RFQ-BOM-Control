@@ -92,6 +92,22 @@ function Stop-AppService([string]$name) {
   Start-Sleep -Seconds 2
 }
 
+function Start-AppService([string]$name) {
+  # `nssm start` exits 1 with "Unexpected status SERVICE_START_PENDING" when the app
+  # simply needs a few seconds to come up, so don't trust its exit code; wait for the real state.
+  & $script:Nssm start $name 2>&1 | ForEach-Object { Write-Host $_ }
+  $global:LASTEXITCODE = 0
+  $deadline = (Get-Date).AddSeconds(60)
+  while ((Get-ServiceState $name) -ne 'Running') {
+    if ((Get-Date) -gt $deadline) {
+      Write-Warning "Service $name is '$(Get-ServiceState $name)' after 60s (the app is probably crashing on start)."
+      return $false
+    }
+    Start-Sleep -Milliseconds 500
+  }
+  return $true
+}
+
 function Test-AppHealth([int]$port, [int]$timeoutSec = 45) {
   $deadline = (Get-Date).AddSeconds($timeoutSec)
   while ((Get-Date) -lt $deadline) {
@@ -257,9 +273,9 @@ if ($OpenFirewall) {
 }
 
 Write-Step 'Starting service'
-Invoke-Native $script:Nssm @('start', $ServiceName) | Out-Null
+$started = Start-AppService $ServiceName
 
-if (Test-AppHealth $Port) {
+if ($started -and (Test-AppHealth $Port)) {
   Write-Step "Deployed $commit"
   Write-Host "Open http://$($env:COMPUTERNAME):$Port/"
   Write-Host "Logs: $LogDir"
@@ -275,8 +291,8 @@ if (Test-Path $PrevDir) {
   $failed = Join-Path $PublishDir ('app.failed-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
   Rename-Item $AppDir $failed
   Rename-Item $PrevDir $AppDir
-  Invoke-Native $script:Nssm @('start', $ServiceName) | Out-Null
-  if (Test-AppHealth $Port) { Write-Warning "Rolled back; failed build kept at $failed" }
+  $restarted = Start-AppService $ServiceName
+  if ($restarted -and (Test-AppHealth $Port)) { Write-Warning "Rolled back; failed build kept at $failed" }
   else { Write-Warning 'Previous version did not come up either; check the log.' }
 }
 exit 1
