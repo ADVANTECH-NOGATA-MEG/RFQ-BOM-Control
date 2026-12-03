@@ -1,5 +1,7 @@
 import express from 'express';
-import { PORT, HOST } from './config.mjs';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { PORT, HOST, WEB_DIR } from './config.mjs';
 import { BackupService } from './backup/BackupService.mjs';
 import { getRequestMetricsSummary, requestMetricsMiddleware } from './middleware/requestMetrics.mjs';
 import bomsRouter from './routes/boms.mjs';
@@ -118,6 +120,12 @@ app.use('/api/workflow', workflowRouter);
 
 // Legacy BOM paths (keeps existing Electron builds working)
 app.use('/boms', bomsRouter);
+
+// Serve the built frontend (HashRouter, so no SPA fallback is needed).
+if (existsSync(path.join(WEB_DIR, 'index.html'))) {
+  app.use(express.static(WEB_DIR));
+  console.log(`[rfq-api] serving frontend from ${WEB_DIR}`);
+}
 
 app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
 

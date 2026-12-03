@@ -1,13 +1,14 @@
 const BASE = (
   import.meta.env?.VITE_API_BASE_URL
   || (typeof process !== 'undefined' ? process.env?.VITE_API_BASE_URL : undefined)
-  || 'http://127.0.0.1:3001'
+  // Production build is served by the API server itself, so use the page's own origin.
+  || (import.meta.env?.PROD && typeof window !== 'undefined' ? window.location.origin : 'http://127.0.0.1:3001')
 ).replace(/\/$/, '');
-const BASE_FALLBACKS = [
+const BASE_FALLBACKS = (import.meta.env?.PROD ? [BASE] : [
   BASE,
   'http://127.0.0.1:3001',
   'http://127.0.0.1:3000',
-].filter((v, i, arr) => arr.indexOf(v) === i);
+]).filter((v, i, arr) => arr.indexOf(v) === i);
 const DEFAULT_TIMEOUT_MS = 4500;
 const DEFAULT_GET_RETRIES = 2;
 
