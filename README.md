@@ -56,3 +56,12 @@ Current internal-test implementation:
 
 - File-backed local store: `data/boms.json`
 - Server entry: `server/bom-api-server.mjs`
+
+cd C:\apps\RFQ-BOM-Control          # your clone
+git pull
+
+# First deploy (copies the repo's current data\ into the publish folder, opens the firewall port)
+powershell -ExecutionPolicy Bypass -File scripts\deploy-windows.ps1 -PublishDir D:\RFQ-BOM -SeedData -OpenFirewall
+
+# Every update after that
+powershell -ExecutionPolicy Bypass -File scripts\deploy-windows.ps1 -PublishDir D:\RFQ-BOM
