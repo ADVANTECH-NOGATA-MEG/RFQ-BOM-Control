@@ -80,12 +80,23 @@ function Get-ServiceState([string]$name) {
 function Stop-AppService([string]$name) {
   if (-not (Get-ServiceState $name)) { return }
   if ((Get-ServiceState $name) -ne 'Stopped') {
-    Write-Host "Stopping service $name ..."
-    & $script:Nssm stop $name | Out-Null
-    $deadline = (Get-Date).AddSeconds(60)
-    while ((Get-ServiceState $name) -ne 'Stopped') {
-      if ((Get-Date) -gt $deadline) { throw "Service $name did not stop within 60s" }
-      Start-Sleep -Milliseconds 500
+    Write-Host "Stopping service $name (state: $(Get-ServiceState $name)) ..."
+    # Non-blocking stop request. `nssm stop` can wait forever when the service is stuck in
+    # START_PENDING (app crash-looping), because such a service does not accept stop controls.
+    & sc.exe stop $name 2>&1 | Out-Null
+    $global:LASTEXITCODE = 0
+    $deadline = (Get-Date).AddSeconds(30)
+    while ((Get-ServiceState $name) -ne 'Stopped' -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
+
+    if ((Get-ServiceState $name) -ne 'Stopped') {
+      $svcPid = (Get-CimInstance Win32_Service -Filter "Name='$name'").ProcessId
+      Write-Warning "Service $name did not stop (state: $(Get-ServiceState $name)); killing process tree PID $svcPid."
+      if ($svcPid) { & taskkill.exe /PID $svcPid /T /F 2>&1 | Out-Null; $global:LASTEXITCODE = 0 }
+      $deadline = (Get-Date).AddSeconds(30)
+      while ((Get-ServiceState $name) -ne 'Stopped') {
+        if ((Get-Date) -gt $deadline) { throw "Service $name could not be stopped; stop it manually and re-run." }
+        Start-Sleep -Milliseconds 500
+      }
     }
   }
   # give Windows a moment to release file locks on node_modules\*.node
