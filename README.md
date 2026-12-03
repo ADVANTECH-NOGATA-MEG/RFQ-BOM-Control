@@ -75,3 +75,23 @@ taskkill /PID <PID> /T /F
 2. Look at why the app crashes:
 Get-Content D:\wwwroot\RFQ\logs\rfq.log -Tail 40
 3. Paste the log output here. Re-running the script with the fix won't hang anymore, but the app will crash the same way until we fix the cause the log shows.
+
+PS D:\src\RFQ-BOM-Control> sc.exe queryex RFQ-BOM
+
+SERVICE_NAME: RFQ-BOM
+        TYPE               : 10  WIN32_OWN_PROCESS
+        STATE              : 3  STOP_PENDING
+                                (NOT_STOPPABLE, NOT_PAUSABLE, IGNORES_SHUTDOWN)
+        WIN32_EXIT_CODE    : 0  (0x0)
+        SERVICE_EXIT_CODE  : 0  (0x0)
+        CHECKPOINT         : 0x2
+        WAIT_HINT          : 0xdac
+        PID                : 2536
+        FLAGS              :
+PS D:\src\RFQ-BOM-Control> taskkill /PID 2536 /T /F
+成功: PID 2536 のプロセス (PID 920 の子プロセス) を終了しました。
+PS D:\src\RFQ-BOM-Control> Get-Content D:\wwwroot\RFQ\logs\rfq.log -Tail 40
+[rfq-api] serving frontend from D:\wwwroot\RFQ\app\web
+[rfq-api] http://0.0.0.0:3001
+[backup] startup snapshot: D:\wwwroot\RFQ\data\backups\2026-12-03-startup
+PS D:\src\RFQ-BOM-Control>
