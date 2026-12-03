@@ -1,7 +1,7 @@
 const BASE = (
   import.meta.env?.VITE_API_BASE_URL
-  || process.env.VITE_API_BASE_URL
-  || 'http://127.0.0.1:3000'
+  || (typeof process !== 'undefined' ? process.env?.VITE_API_BASE_URL : undefined)
+  || 'http://127.0.0.1:3001'
 ).replace(/\/$/, '');
 const BASE_FALLBACKS = [
   BASE,
