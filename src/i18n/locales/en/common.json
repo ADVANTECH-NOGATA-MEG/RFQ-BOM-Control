@@ -326,8 +326,20 @@
       "PASTE_IMPORT": "Paste Import",
       "EXPORT_MATERIALS": "Export Materials",
       "UPDATE_PRICE": "Update Price",
-      "IMPORT_MATERIALS": "Import Materials"
-    }
+      "IMPORT_MATERIALS": "Import Materials",
+      "SAVE_BOM": "Save BOM",
+      "INLINE_EDIT": "Inline Edit",
+      "BACKUP_CREATE": "Create Backup",
+      "BATCH_DELETE_RFQ": "Batch Delete RFQ",
+      "BATCH_DELETE_BOM": "Batch Delete BOM",
+      "BATCH_UPDATE_STATUS": "Batch Update Status",
+      "UPDATE_RFQ_STATUS": "Update RFQ Status",
+      "CLEAR_ALL_BOM": "Clear All BOMs",
+      "CLEAR_DATABASE": "Clear Database",
+      "IMPORT_MATERIALS_MERGED": "Import Materials (Merged)",
+      "UPDATE_ROLES": "Update Roles"
+    },
+    "unknownAction": "Other ({action})"
   },
   "users": {
     "title": "User Management",
@@ -391,7 +403,8 @@
       "canApproveLevel3": "Can Approve Level 3",
       "canFinalizeApproval": "Can Finalize (Approved)",
       "canRejectRFQ": "Can Reject RFQ"
-    }
+    },
+    "unsavedChanges": "Unsaved changes"
   },
   "db": {
     "title": "Database Control",
@@ -487,8 +500,8 @@
     "primaryIdentifier": "Primary identifier",
     "autoSetFromMpn": "Auto-set from MPN",
     "levelExample": "e.g. 1, 2, 3",
-    "clearEntireDatabase": "Clear Entire Database"
-    ,"identifiersSection": "Identifiers",
+    "clearEntireDatabase": "Clear Entire Database",
+    "identifiersSection": "Identifiers",
     "atjPartNoInternal": "ATJ Part No (Internal)",
     "atjPartNoPlaceholder": "Component ATJ Part No",
     "partNumber": "Part Number",
@@ -511,7 +524,15 @@
     "reportShort": "Report",
     "pasteShort": "Paste",
     "uploadShort": "Upload",
-    "addShort": "Add"
+    "addShort": "Add",
+    "mpnVendor": "MPN / Vendor Part Number",
+    "mpnVendorRequired": "MPN / Vendor Part Number (Required)",
+    "changedBy": "Changed by {user}",
+    "selectedCount": "{count} selected",
+    "exportSelected": "Export Selected",
+    "deleteSelected": "Delete Selected",
+    "progress": "Processing {count} / {total}",
+    "pasteInstructions": "Copy rows from Excel including the header row, then paste them below."
   },
   "bom": {
     "loadingData": "Loading BOM Data...",
@@ -700,5 +721,11 @@
       "partial": "~ Partial",
       "fuzzy": "? Fuzzy"
     }
+  },
+  "forecast": {
+    "unavailableTitle": "Forecast system unavailable",
+    "unreachable": "The forecast system is not responding. It may be stopped or under maintenance. Please try again later or contact the administrator.",
+    "notConfigured": "The forecast system address has not been configured for this server. Please contact the administrator.",
+    "retry": "Retry"
   }
 }

@@ -326,8 +326,20 @@
       "PASTE_IMPORT": "貼上匯入",
       "EXPORT_MATERIALS": "匯出料件",
       "UPDATE_PRICE": "更新價格",
-      "IMPORT_MATERIALS": "匯入料件"
-    }
+      "IMPORT_MATERIALS": "匯入料件",
+      "SAVE_BOM": "儲存 BOM",
+      "INLINE_EDIT": "行內編輯",
+      "BACKUP_CREATE": "建立備份",
+      "BATCH_DELETE_RFQ": "批次刪除 RFQ",
+      "BATCH_DELETE_BOM": "批次刪除 BOM",
+      "BATCH_UPDATE_STATUS": "批次更新狀態",
+      "UPDATE_RFQ_STATUS": "更新 RFQ 狀態",
+      "CLEAR_ALL_BOM": "清除所有 BOM",
+      "CLEAR_DATABASE": "清除資料庫",
+      "IMPORT_MATERIALS_MERGED": "匯入料件（合併）",
+      "UPDATE_ROLES": "更新角色權限"
+    },
+    "unknownAction": "其他（{action}）"
   },
   "users": {
     "title": "使用者管理",
@@ -391,7 +403,8 @@
       "canApproveLevel3": "可進行 L3 核准",
       "canFinalizeApproval": "可最終核准",
       "canRejectRFQ": "可拒絕 RFQ"
-    }
+    },
+    "unsavedChanges": "有尚未儲存的變更"
   },
   "db": {
     "title": "資料庫控制",
@@ -480,7 +493,7 @@
     "priceOriginalCurrency": "價格（原幣別）",
     "vendorCode": "供應商 / 代碼",
     "priceHistory": "價格歷程",
-    "showingSummary": "顯示 {shown} / {total} 筆料件{suffix}",
+    "showingSummary": "顯示 {shown} / {total} 筆料件",
     "filteredSuffix": "（已篩選）",
     "scrollForMore": "· 向下捲動載入更多",
     "allLoaded": "· 已全部載入",
@@ -511,7 +524,15 @@
     "reportShort": "報表",
     "pasteShort": "貼上",
     "uploadShort": "上傳",
-    "addShort": "新增"
+    "addShort": "新增",
+    "mpnVendor": "MPN／廠商料號",
+    "mpnVendorRequired": "MPN／廠商料號（必填）",
+    "changedBy": "變更者：{user}",
+    "selectedCount": "已選取 {count} 筆",
+    "exportSelected": "匯出所選",
+    "deleteSelected": "刪除所選",
+    "progress": "處理中 {count} / {total}",
+    "pasteInstructions": "請從 Excel 複製含標題列的資料，然後貼到下方。"
   },
   "bom": {
     "loadingData": "BOM 資料載入中...",
@@ -700,5 +721,11 @@
       "partial": "~ 部分一致",
       "fuzzy": "? 模糊比對"
     }
+  },
+  "forecast": {
+    "unavailableTitle": "預測系統無法使用",
+    "unreachable": "預測系統沒有回應，可能已停止或正在維護。請稍後再試，或聯絡系統管理員。",
+    "notConfigured": "此伺服器尚未設定預測系統的網址，請聯絡系統管理員。",
+    "retry": "重試"
   }
 }

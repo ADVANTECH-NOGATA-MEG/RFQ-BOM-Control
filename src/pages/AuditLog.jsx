@@ -3,6 +3,7 @@ import { AuditService } from '../services/AuditService';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { t } from '../i18n/translator';
+import { getAuditActionLabel } from '../utils/auditActionLabel';
 import { ClipboardList, Filter, User, Calendar, Activity, X } from 'lucide-react';
 
 export default function AuditLog() {
@@ -116,7 +117,7 @@ export default function AuditLog() {
                         <select value={filter.action} onChange={e => setFilter({ ...filter, action: e.target.value })} style={{ width: '100%', background: 'var(--glass-bg)', border: '1px solid var(--glass-border)', borderRadius: 'var(--radius)', color: 'var(--text-primary)', padding: '0.75rem 1rem' }}>
                             <option value="">{t('audit.allActions', {}, language)}</option>
                             {actionOptions.map((action) => (
-                                <option key={action} value={action}>{t(`audit.actionLabels.${action}`, {}, language)}</option>
+                                <option key={action} value={action}>{getAuditActionLabel(action, language)}</option>
                             ))}
                         </select>
                     </div>
@@ -162,7 +163,7 @@ export default function AuditLog() {
                                         </td>
                                         <td style={{ padding: '1rem' }}>
                                             <span style={{ padding: '0.2rem 0.6rem', borderRadius: '100px', fontSize: '0.75rem', fontWeight: '600', background: style.bg, color: style.color }}>
-                                                {t(`audit.actionLabels.${log.action}`, {}, language)}
+                                                {getAuditActionLabel(log.action, language)}
                                             </span>
                                         </td>
                                         <td style={{ padding: '1rem', fontWeight: '500' }}>{log.target}</td>

@@ -12,6 +12,7 @@ import { t } from '../i18n/translator';
 import RoleManagement from './RoleManagement';
 import { Layout, LogOut, Bell, Search, PlusCircle, Database, ClipboardList, Users, FileText, Package, Activity, Shield, DollarSign, Layers, PanelLeftClose, PanelLeftOpen, Pin, Menu, BarChart3, ExternalLink, Clock } from 'lucide-react';
 import { openForecastSystem } from '../utils/forecastLink';
+import ForecastUnavailableNotice from '../components/ForecastUnavailableNotice';
 
 export default function Dashboard({ content }) {
     const { user, logout } = useAuth();
@@ -78,6 +79,7 @@ export default function Dashboard({ content }) {
 
     return (
         <div style={{ display: 'flex', height: '100vh', overflow: 'hidden' }}>
+            <ForecastUnavailableNotice />
             {/* Sidebar Overlay for Mobile */}
             {isMobile && sidebarMode === 'open' && (
                 <div

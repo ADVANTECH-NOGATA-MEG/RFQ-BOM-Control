@@ -11,12 +11,14 @@ export default function RoleManagement() {
     const { language } = useLanguage();
     const [roles, setRoles] = useState([]);
     const [notification, setNotification] = useState('');
+    const [dirty, setDirty] = useState(false);
 
     useEffect(() => {
         RoleService.getRoles().then(setRoles);
     }, []);
 
     const handleToggle = (roleId, permissionKey) => {
+        setDirty(true);
         setRoles(prevRoles => prevRoles.map(role => {
             if (role.id === roleId) {
                 return {
@@ -33,6 +35,7 @@ export default function RoleManagement() {
 
     const handleSave = async () => {
         await RoleService.saveRoles(roles);
+        setDirty(false);
         AuditService.logAction(
             user?.name || 'Unknown',
             'UPDATE_ROLES',
@@ -59,6 +62,12 @@ export default function RoleManagement() {
                     </h1>
                     <p style={{ color: 'var(--text-secondary)' }}>{t('roles.subtitle', {}, language)}</p>
                 </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                {dirty && (
+                    <span role="status" style={{ fontSize: '0.85rem', color: 'var(--warning, #d97706)', fontWeight: 600 }}>
+                        {t('roles.unsavedChanges', {}, language)}
+                    </span>
+                )}
                 <button
                     onClick={handleSave}
                     className="btn-primary"
@@ -66,6 +75,7 @@ export default function RoleManagement() {
                 >
                     <Save size={18} /> {t('roles.saveSettings', {}, language)}
                 </button>
+                </div>
             </header>
 
             {notification && (
@@ -119,12 +129,14 @@ export default function RoleManagement() {
                                         opacity: role.id === 'admin' ? 0.7 : 1 // Admin permissions subtle visual difference
                                     }}
                                 >
-                                    <span style={{ fontSize: '0.9rem', color: 'var(--text-primary)', fontWeight: '500' }}>
+                                    <span id={`perm-${role.id}-${permissionKey}`} style={{ fontSize: '0.9rem', color: 'var(--text-primary)', fontWeight: '500' }}>
                                         {t(`roles.permissions.${permissionKey}`, {}, language)}
                                     </span>
                                     <PermissionToggle
                                         active={!!role.permissions?.[permissionKey]}
-                                        disabled={role.id === 'admin'} // Admin permissions usually locked in these prototypes
+                                        disabled={role.id === 'admin'} // Admin permissions are locked
+                                        labelledBy={`perm-${role.id}-${permissionKey}`}
+                                        lockedReason={role.id === 'admin' ? t('roles.adminNotice', {}, language) : undefined}
                                         onClick={() => handleToggle(role.id, permissionKey)}
                                     />
                                 </div>
@@ -154,11 +166,21 @@ export default function RoleManagement() {
     );
 }
 
-function PermissionToggle({ active, disabled, onClick }) {
+// Native <button role="switch">: focusable, Space/Enter toggle, state exposed to screen readers.
+function PermissionToggle({ active, disabled, onClick, labelledBy, lockedReason }) {
     return (
-        <div
-            onClick={disabled ? null : onClick}
+        <button
+            type="button"
+            role="switch"
+            aria-checked={active}
+            aria-labelledby={labelledBy}
+            disabled={disabled}
+            title={disabled ? lockedReason : undefined}
+            onClick={disabled ? undefined : onClick}
             style={{
+                border: 'none',
+                padding: 0,
+                flexShrink: 0,
                 width: '44px',
                 height: '24px',
                 background: active ? 'var(--accent)' : 'var(--text-muted)',
@@ -181,6 +203,6 @@ function PermissionToggle({ active, disabled, onClick }) {
                 transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                 boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
             }} />
-        </div>
+        </button>
     );
 }

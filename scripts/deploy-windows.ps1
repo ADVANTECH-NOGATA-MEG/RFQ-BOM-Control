@@ -51,7 +51,12 @@ param(
   [switch]$NoService,
 
   # How many data backup zips to keep.
-  [int]$KeepDataBackups = 20
+  [int]$KeepDataBackups = 20,
+
+  # URL users' browsers use to open the Forecast system, e.g. http://forecast-server:5190/#/login
+  # Baked into the frontend at build time. Leave empty and the menu shows "not configured".
+  # Must NOT be localhost/127.0.0.1 (that would be each user's own PC).
+  [string]$ForecastUrl = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -195,8 +200,17 @@ if ($RunTests) {
 Write-Step 'Building frontend'
 $StageApp = Join-Path $StageDir 'app'
 $StageWeb = Join-Path $StageApp 'web'
-# Build straight into staging so the repo's (tracked) dist\ folder is left untouched.
-Invoke-Native $Npm @('run', 'build', '--', '--outDir', $StageWeb, '--emptyOutDir') $SourceDir
+if ($ForecastUrl -match '^https?://(localhost|127\.|\[::1\])') {
+  throw "-ForecastUrl must be an address users' PCs can reach, not $ForecastUrl"
+}
+if ($ForecastUrl) { Write-Host "Forecast URL: $ForecastUrl" } else { Write-Warning 'No -ForecastUrl given: the Forecast menu will show "not configured".' }
+$env:VITE_FORECAST_URL = $ForecastUrl
+try {
+  # Build straight into staging so the repo's (tracked) dist\ folder is left untouched.
+  Invoke-Native $Npm @('run', 'build', '--', '--outDir', $StageWeb, '--emptyOutDir') $SourceDir
+} finally {
+  Remove-Item Env:\VITE_FORECAST_URL -ErrorAction SilentlyContinue
+}
 if (-not (Test-Path (Join-Path $StageWeb 'index.html'))) { throw 'Frontend build produced no index.html' }
 
 # ---------------------------------------------------------------- 2. stage backend

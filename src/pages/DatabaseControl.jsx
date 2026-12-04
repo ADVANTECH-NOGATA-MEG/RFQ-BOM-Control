@@ -4,6 +4,7 @@ import { DatabaseOpsService } from '../services/DatabaseOpsService';
 import { AuditService } from '../services/AuditService';
 import { useLanguage } from '../context/LanguageContext';
 import { t } from '../i18n/translator';
+import { getAuditActionLabel } from '../utils/auditActionLabel';
 
 export default function DatabaseControl() {
   const { user } = useAuth();
@@ -225,7 +226,7 @@ export default function DatabaseControl() {
           <ul style={{ margin: 0, paddingLeft: '1.1rem' }}>
             {recentAudits.map((record) => (
               <li key={record.id}>
-                {t('db.auditRecordLine', { action: record.action, target: record.target, user: record.user }, language)}
+                {t('db.auditRecordLine', { action: getAuditActionLabel(record.action, language), target: record.target, user: record.user }, language)}
               </li>
             ))}
           </ul>

@@ -326,8 +326,20 @@
       "PASTE_IMPORT": "貼り付け取込",
       "EXPORT_MATERIALS": "部材出力",
       "UPDATE_PRICE": "価格更新",
-      "IMPORT_MATERIALS": "部材取込"
-    }
+      "IMPORT_MATERIALS": "部材取込",
+      "SAVE_BOM": "BOMを保存",
+      "INLINE_EDIT": "インライン編集",
+      "BACKUP_CREATE": "バックアップ作成",
+      "BATCH_DELETE_RFQ": "RFQ一括削除",
+      "BATCH_DELETE_BOM": "BOM一括削除",
+      "BATCH_UPDATE_STATUS": "ステータス一括更新",
+      "UPDATE_RFQ_STATUS": "RFQステータス更新",
+      "CLEAR_ALL_BOM": "BOM全件削除",
+      "CLEAR_DATABASE": "データベースをクリア",
+      "IMPORT_MATERIALS_MERGED": "部品インポート（マージ）",
+      "UPDATE_ROLES": "ロール権限を更新"
+    },
+    "unknownAction": "その他（{action}）"
   },
   "users": {
     "title": "ユーザー管理",
@@ -391,7 +403,8 @@
       "canApproveLevel3": "L3承認",
       "canFinalizeApproval": "最終承認",
       "canRejectRFQ": "RFQ却下"
-    }
+    },
+    "unsavedChanges": "未保存の変更があります"
   },
   "db": {
     "title": "DB制御",
@@ -480,7 +493,7 @@
     "priceOriginalCurrency": "価格（元通貨）",
     "vendorCode": "ベンダー / コード",
     "priceHistory": "価格履歴",
-    "showingSummary": "{total} 件中 {shown} 件の部材を表示{suffix}",
+    "showingSummary": "{total}件中{shown}件を表示",
     "filteredSuffix": "（絞り込み）",
     "scrollForMore": "・下へスクロールして続きを表示",
     "allLoaded": "・すべて読み込み済み",
@@ -511,7 +524,15 @@
     "reportShort": "レポート",
     "pasteShort": "貼り付け",
     "uploadShort": "アップロード",
-    "addShort": "追加"
+    "addShort": "追加",
+    "mpnVendor": "MPN／メーカー品番",
+    "mpnVendorRequired": "MPN／メーカー品番（必須）",
+    "changedBy": "変更者：{user}",
+    "selectedCount": "{count}件選択中",
+    "exportSelected": "選択項目を出力",
+    "deleteSelected": "選択項目を削除",
+    "progress": "処理中 {count} / {total}",
+    "pasteInstructions": "Excelからヘッダー行を含めてコピーし、下に貼り付けてください。"
   },
   "bom": {
     "loadingData": "BOMデータを読み込み中...",
@@ -700,5 +721,11 @@
       "partial": "~ 部分一致",
       "fuzzy": "? あいまい一致"
     }
+  },
+  "forecast": {
+    "unavailableTitle": "予測システムを利用できません",
+    "unreachable": "予測システムが応答しません。停止中またはメンテナンス中の可能性があります。しばらくしてから再試行するか、管理者に連絡してください。",
+    "notConfigured": "このサーバーには予測システムのアドレスが設定されていません。管理者に連絡してください。",
+    "retry": "再試行"
   }
 }
