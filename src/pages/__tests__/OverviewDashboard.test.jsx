@@ -57,6 +57,7 @@ vi.mock('../../services/CurrencyService', () => ({
 }));
 
 vi.mock('../../utils/forecastLink', () => ({
+  FORECAST_UNAVAILABLE_EVENT: 'forecast-unavailable',
   openForecastSystem: vi.fn(),
 }));
 

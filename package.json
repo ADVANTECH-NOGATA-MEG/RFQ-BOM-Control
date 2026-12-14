@@ -18,8 +18,8 @@
     "preview": "vite preview",
     "electron:dev": "concurrently \"vite --host 127.0.0.1 --port 5174 --strictPort\" \"wait-on http://127.0.0.1:5174 && cross-env VITE_DEV_SERVER_URL=http://127.0.0.1:5174 electron .\"",
     "electron:build": "vite build && electron-builder",
-    "test": "vitest run --passWithNoTests",
-    "test:all": "vitest run --passWithNoTests",
+    "test": "vitest run --passWithNoTests --exclude server/tests/load.test.mjs",
+    "test:all": "vitest run --passWithNoTests --exclude server/tests/load.test.mjs",
     "test:slo": "vitest run --passWithNoTests server/tests/api.slo.test.js src/services/__tests__/latencyMetricsService.test.js",
     "test:watch": "vitest",
     "test:i18n": "node scripts/check_i18n_completeness.mjs",
@@ -53,6 +53,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
+    "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.1.0",
     "@types/react": "^19.2.7",

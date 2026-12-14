@@ -5,6 +5,8 @@ import { AuditService } from '../services/AuditService';
 import { useLanguage } from '../context/LanguageContext';
 import { t } from '../i18n/translator';
 import { getAuditActionLabel } from '../utils/auditActionLabel';
+import { CurrencyService } from '../services/CurrencyService';
+import { StorageService } from '../services/StorageService';
 
 export default function DatabaseControl() {
   const { user } = useAuth();
@@ -21,15 +23,20 @@ export default function DatabaseControl() {
   const [selectedBackup, setSelectedBackup] = useState('');
   const [isRestoring, setIsRestoring] = useState(false);
   const [restoreMessage, setRestoreMessage] = useState('');
+  const [liveRate, setLiveRate] = useState(() => CurrencyService.getCurrentRate());
+  const [isRefreshingFx, setIsRefreshingFx] = useState(false);
+  const [showFxHistory, setShowFxHistory] = useState(false);
+  const [fxQuoteHistory, setFxQuoteHistory] = useState([]);
 
   useEffect(() => {
     const load = async () => {
-      const [healthResult, tableStatsResult, auditLogs, backupStatus, backupListResult] = await Promise.all([
+      const [healthResult, tableStatsResult, auditLogs, backupStatus, backupListResult, rfqs] = await Promise.all([
         DatabaseOpsService.getHealth(),
         DatabaseOpsService.getTableStats(),
         AuditService.getLogs({}),
         DatabaseOpsService.getBackupStatus().catch(() => null),
         DatabaseOpsService.listBackups().catch(() => []),
+        StorageService.getRFQs().catch(() => []),
       ]);
 
       setHealth(healthResult);
@@ -46,6 +53,29 @@ export default function DatabaseControl() {
         }
       }
       setBackupList(backupListResult);
+
+      const quoteHistory = (rfqs || [])
+        .filter((rfq) => Number(rfq?.exchangeRateSnapshot?.rate) > 0)
+        .map((rfq) => ({
+          rfqId: rfq.id,
+          version: rfq.version || 'V1',
+          rate: Number(rfq.exchangeRateSnapshot.rate),
+          snapshotKey: rfq.exchangeRateSnapshot.key || null,
+          recordedAt: rfq.timestamp || rfq.createdAt || rfq.closeTime || null,
+          status: rfq.status || 'draft',
+          total: Number(rfq.total) || 0,
+          currency: rfq.displayCurrency || 'USD',
+          savedBy: rfq.savedBy || rfq.createdBy || 'Unknown',
+        }))
+        .sort((a, b) => new Date(b.recordedAt || 0).getTime() - new Date(a.recordedAt || 0).getTime());
+      setFxQuoteHistory(quoteHistory);
+
+      try {
+        const latest = await CurrencyService.fetchTodayUsdJpyRate();
+        setLiveRate(latest);
+      } catch {
+        setLiveRate(CurrencyService.getCurrentRate());
+      }
     };
 
     load();
@@ -104,6 +134,18 @@ export default function DatabaseControl() {
       );
     } finally {
       setIsRestoring(false);
+    }
+  };
+
+  const handleRefreshFx = async () => {
+    if (isRefreshingFx) return;
+    setIsRefreshingFx(true);
+    try {
+      setLiveRate(await CurrencyService.fetchTodayUsdJpyRate());
+    } catch {
+      setLiveRate(CurrencyService.getCurrentRate());
+    } finally {
+      setIsRefreshingFx(false);
     }
   };
 
@@ -232,6 +274,63 @@ export default function DatabaseControl() {
           </ul>
         )}
       </section>
+
+      <section
+        style={{ ...cardStyle, cursor: 'pointer', borderColor: showFxHistory ? 'var(--accent)' : 'var(--glass-border)' }}
+        onClick={() => setShowFxHistory((value) => !value)}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
+          <div>
+            <h3 style={headingStyle}>{t('db.liveFxRate', {}, language)}</h3>
+            <p style={{ margin: '0.35rem 0 0', fontSize: '1.25rem', fontWeight: '800', color: 'var(--accent)' }}>
+              1 USD = ¥{Number(liveRate?.rate || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </p>
+            <p style={{ margin: '0.25rem 0 0', color: 'var(--text-muted)', fontSize: '0.8rem' }}>
+              {t('db.liveFxHint', {}, language)} {liveRate?.key ? `(${liveRate.key})` : ''}
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={isRefreshingFx}
+            onClick={(event) => { event.stopPropagation(); handleRefreshFx(); }}
+            style={{ ...buttonStyle, marginTop: 0, whiteSpace: 'nowrap' }}
+          >
+            {isRefreshingFx ? t('db.refreshingFx', {}, language) : t('db.refreshFx', {}, language)}
+          </button>
+        </div>
+
+        {showFxHistory && (
+          <div style={{ marginTop: '1rem', overflowX: 'auto' }} onClick={(event) => event.stopPropagation()}>
+            <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.9rem' }}>{t('db.fxQuoteHistory', {}, language)}</h4>
+            {fxQuoteHistory.length === 0 ? (
+              <p style={{ margin: '0.25rem 0' }}>{t('db.noFxQuoteHistory', {}, language)}</p>
+            ) : (
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
+                <thead>
+                  <tr>
+                    <th style={tableHeadStyle}>{t('db.fxHistoryTime', {}, language)}</th>
+                    <th style={tableHeadStyle}>{t('db.fxHistoryQuote', {}, language)}</th>
+                    <th style={tableHeadStyle}>{t('db.fxHistoryRate', {}, language)}</th>
+                    <th style={tableHeadStyle}>{t('db.fxHistoryStatus', {}, language)}</th>
+                    <th style={tableHeadStyle}>{t('db.fxHistorySavedBy', {}, language)}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {fxQuoteHistory.map((record) => (
+                    <tr key={`${record.rfqId}::${record.version}`}>
+                      <td style={tableCellStyle}>{record.recordedAt ? new Date(record.recordedAt).toLocaleString() : '--'}</td>
+                      <td style={tableCellStyle}><strong>{record.rfqId}</strong> / {record.version}</td>
+                      <td style={tableCellStyle}>1 USD = ¥{record.rate.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                      <td style={tableCellStyle}>{record.status}</td>
+                      <td style={tableCellStyle}>{record.savedBy}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        )}
+      </section>
     </div>
   );
 }
@@ -256,4 +355,15 @@ const buttonStyle = {
   background: 'var(--accent)',
   color: 'white',
   cursor: 'pointer',
+};
+
+const tableHeadStyle = {
+  borderBottom: '2px solid var(--glass-border)',
+  padding: '0.5rem',
+  textAlign: 'left',
+};
+
+const tableCellStyle = {
+  borderBottom: '1px solid var(--glass-border)',
+  padding: '0.5rem',
 };

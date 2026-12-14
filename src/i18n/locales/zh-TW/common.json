@@ -442,7 +442,18 @@
     "restoring": "復原中...",
     "restoreSuccess": "復原完成。復原前快照已建立：{preRestoreAt}",
     "restoreFailed": "復原失敗：{message}",
-    "noBackupsFound": "找不到任何備份快照。"
+    "noBackupsFound": "找不到任何備份快照。",
+    "liveFxRate": "即時美元兌日幣匯率",
+    "liveFxHint": "點擊展開報價匯率歷史",
+    "refreshFx": "更新匯率",
+    "refreshingFx": "更新中...",
+    "fxQuoteHistory": "報價匯率紀錄",
+    "noFxQuoteHistory": "尚無報價匯率紀錄。",
+    "fxHistoryTime": "完成時間",
+    "fxHistoryQuote": "報價",
+    "fxHistoryRate": "匯率",
+    "fxHistoryStatus": "狀態",
+    "fxHistorySavedBy": "儲存者"
   },
   "materials": {
     "noDataToExport": "沒有可匯出的資料。",

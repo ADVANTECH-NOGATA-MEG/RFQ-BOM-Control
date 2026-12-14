@@ -442,7 +442,18 @@
     "restoring": "復元中...",
     "restoreSuccess": "復元完了。復元前スナップショット作成日時：{preRestoreAt}",
     "restoreFailed": "復元失敗：{message}",
-    "noBackupsFound": "バックアップスナップショットが見つかりません。"
+    "noBackupsFound": "バックアップスナップショットが見つかりません。",
+    "liveFxRate": "リアルタイム USD/JPY 為替レート",
+    "liveFxHint": "クリックして見積り為替履歴を表示",
+    "refreshFx": "レート更新",
+    "refreshingFx": "更新中...",
+    "fxQuoteHistory": "見積り為替履歴",
+    "noFxQuoteHistory": "見積り為替レートの記録はありません。",
+    "fxHistoryTime": "完了日時",
+    "fxHistoryQuote": "見積り",
+    "fxHistoryRate": "為替レート",
+    "fxHistoryStatus": "ステータス",
+    "fxHistorySavedBy": "保存者"
   },
   "materials": {
     "noDataToExport": "エクスポートするデータがありません。",

@@ -127,7 +127,11 @@ export default function BOMTable({ initialData = null, onSave = null, onCancel =
             const initNewRfq = async () => {
                 setRfqId(await StorageService.getNextId());
                 setTimestamp(new Date().toLocaleString());
-                setExchangeRateSnapshot(CurrencyService.getCurrentRate());
+                try {
+                    setExchangeRateSnapshot(await CurrencyService.fetchTodayUsdJpyRate());
+                } catch {
+                    setExchangeRateSnapshot(CurrencyService.getCurrentRate());
+                }
             };
             initNewRfq();
         }
@@ -145,7 +149,7 @@ export default function BOMTable({ initialData = null, onSave = null, onCancel =
         try {
             setIsSaving(true);
             setError(null);
-            const snapshotForSave = initialData?.exchangeRateSnapshot || exchangeRateSnapshot || CurrencyService.getCurrentRate();
+            const snapshotForSave = exchangeRateSnapshot || CurrencyService.getCurrentRate();
             const rfqData = {
                 id: rfqId,
                 bomPartNo,
@@ -161,6 +165,17 @@ export default function BOMTable({ initialData = null, onSave = null, onCancel =
                 savedBy: user?.name || 'Unknown'
             };
             await StorageService.saveRFQ(rfqData, { timeoutMs: 12000 });
+            CurrencyService.recordQuoteExchangeRate({
+                rfqId,
+                version,
+                rate: snapshotForSave.rate,
+                currency: displayCurrency,
+                total: grandTotal,
+                status: rfqData.status,
+                savedBy: rfqData.savedBy,
+                recordedAt: new Date().toISOString(),
+                snapshotKey: snapshotForSave.key
+            });
             setExchangeRateSnapshot(snapshotForSave);
 
             AuditService.logAction(

@@ -6,6 +6,8 @@
  */
 
 const RATES_KEY = 'rfq_exchange_rates';
+const FX_LIVE_HISTORY_KEY = 'rfq_fx_live_history';
+const FX_QUOTE_HISTORY_KEY = 'rfq_fx_quote_history';
 
 // BOJ Monthly Average USD/JPY Rates (Tokyo Interbank, 17:00 JST)
 // Source: Bank of Japan Time-Series Data
@@ -29,6 +31,17 @@ function getOverrides() {
 
 function saveOverrides(overrides) {
     localStorage.setItem(RATES_KEY, JSON.stringify(overrides));
+}
+
+function readJsonArray(key) {
+    try {
+        const value = JSON.parse(localStorage.getItem(key) || '[]');
+        return Array.isArray(value) ? value : [];
+    } catch { return []; }
+}
+
+function writeJsonArray(key, value) {
+    localStorage.setItem(key, JSON.stringify(value.slice(0, 500)));
 }
 
 /** Get key for a given year/month: '2024-03' */
@@ -74,15 +87,19 @@ export const CurrencyService = {
             const jpy = Number(payload?.rates?.JPY);
             if (!Number.isFinite(jpy) || jpy <= 0) throw new Error('Invalid JPY rate');
             const now = new Date();
-            return {
+            const snapshot = {
                 rate: jpy,
                 year: now.getFullYear(),
                 month: now.getMonth() + 1,
                 key: `${now.toISOString().slice(0, 10)}-LIVE`
             };
+            CurrencyService.recordLiveRate(snapshot);
+            return snapshot;
         } catch (err) {
             console.warn('[CurrencyService] fetchTodayUsdJpyRate failed, fallback to snapshot:', err?.message || err);
-            return CurrencyService.getCurrentRate();
+            const snapshot = CurrencyService.getCurrentRate();
+            CurrencyService.recordLiveRate(snapshot);
+            return snapshot;
         }
     },
 
@@ -150,4 +167,42 @@ export const CurrencyService = {
 
     /** Get currency display label */
     getLabel: (currency) => currency === 'JPY' ? 'JPY (日幣)' : 'USD (美金)',
+
+    /** Record a fetched live rate for system FX history. */
+    recordLiveRate: (snapshot) => {
+        if (!snapshot || !Number.isFinite(Number(snapshot.rate))) return;
+        const history = readJsonArray(FX_LIVE_HISTORY_KEY);
+        history.unshift({
+            rate: Number(snapshot.rate),
+            key: snapshot.key || null,
+            recordedAt: new Date().toISOString(),
+        });
+        writeJsonArray(FX_LIVE_HISTORY_KEY, history);
+    },
+
+    getLiveRateHistory: () => readJsonArray(FX_LIVE_HISTORY_KEY),
+
+    /** Record the exact USD/JPY rate used when a quotation is saved/completed. */
+    recordQuoteExchangeRate: (record) => {
+        if (!record || !Number.isFinite(Number(record.rate))) return;
+        const history = readJsonArray(FX_QUOTE_HISTORY_KEY);
+        const entry = {
+            rfqId: record.rfqId || '',
+            version: record.version || 'V1',
+            rate: Number(record.rate),
+            currency: record.currency || 'USD',
+            total: Number(record.total) || 0,
+            status: record.status || 'draft',
+            savedBy: record.savedBy || 'Unknown',
+            recordedAt: record.recordedAt || new Date().toISOString(),
+            snapshotKey: record.snapshotKey || null,
+        };
+        const compositeKey = `${entry.rfqId}::${entry.version}`;
+        const existingIndex = history.findIndex((item) => `${item.rfqId || ''}::${item.version || ''}` === compositeKey);
+        if (existingIndex >= 0) history.splice(existingIndex, 1);
+        history.unshift(entry);
+        writeJsonArray(FX_QUOTE_HISTORY_KEY, history);
+    },
+
+    getQuoteExchangeHistory: () => readJsonArray(FX_QUOTE_HISTORY_KEY),
 };

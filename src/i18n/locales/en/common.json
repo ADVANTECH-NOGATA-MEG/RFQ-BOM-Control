@@ -442,7 +442,18 @@
     "restoring": "Restoring...",
     "restoreSuccess": "Restore complete. Pre-restore snapshot created at: {preRestoreAt}",
     "restoreFailed": "Restore failed: {message}",
-    "noBackupsFound": "No backup snapshots found."
+    "noBackupsFound": "No backup snapshots found.",
+    "liveFxRate": "Live USD/JPY Exchange Rate",
+    "liveFxHint": "Click to view quotation exchange history",
+    "refreshFx": "Refresh Rate",
+    "refreshingFx": "Refreshing...",
+    "fxQuoteHistory": "Quotation Exchange History",
+    "noFxQuoteHistory": "No quotation exchange records yet.",
+    "fxHistoryTime": "Completed At",
+    "fxHistoryQuote": "Quotation",
+    "fxHistoryRate": "Exchange Rate",
+    "fxHistoryStatus": "Status",
+    "fxHistorySavedBy": "Saved By"
   },
   "materials": {
     "noDataToExport": "No data to export.",
