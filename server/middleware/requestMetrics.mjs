@@ -19,7 +19,10 @@ export const requestMetricsMiddleware = (req, res, next) => {
   res.on('finish', () => {
     const end = process.hrtime.bigint();
     const ms = Number(end - start) / 1_000_000;
-    const routeKey = `${req.method} ${req.path}`;
+    // Use the route pattern (/api/boms/:id), not the raw path, so ids and random
+    // URLs cannot create an unbounded number of keys.
+    const pattern = req.route?.path ? `${req.baseUrl}${req.route.path}` : 'unmatched';
+    const routeKey = `${req.method} ${pattern}`;
     pushMetric(routeKey, ms);
     pushMetric('ALL', ms);
   });

@@ -27,6 +27,10 @@ router.get('/', (_req, res) => {
 router.post('/', (req, res) => {
   const r = req.body;
   if (!r?.id || !r?.version) return res.status(400).json({ error: 'id and version required' });
+  // ?create=1: refuse to overwrite an existing RFQ (two users can be handed the same new id).
+  if (req.query.create === '1' && getAll().some((x) => key(x.id, x.version) === key(r.id, r.version))) {
+    return res.status(409).json({ data: null, error: 'RFQ id already exists' });
+  }
   SqliteStore.upsert(COLLECTION, r, { id: r.id, version: r.version, status: r.status ?? null, created_at: r.created_at ?? null });
   cache.invalidate(COLLECTION);
   SseBroadcaster.broadcast({ collection: COLLECTION, action: 'upsert', data: r });

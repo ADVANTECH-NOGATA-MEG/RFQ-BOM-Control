@@ -20,6 +20,16 @@ import quoteRouter from './routes/quote.mjs';
 import analyticsRouter from './routes/analytics.mjs';
 import workflowRouter from './routes/workflow.mjs';
 import { SseBroadcaster } from './sse/SseBroadcaster.mjs';
+import { LruCache } from './cache/LruCache.mjs';
+
+// Last line of defence: a stray rejection or exception in background work
+// (timers, cron, streams) must be logged, not take the whole API down.
+process.on('unhandledRejection', (reason) => {
+  console.error('[rfq-api] unhandledRejection:', reason);
+});
+process.on('uncaughtException', (err) => {
+  console.error('[rfq-api] uncaughtException:', err);
+});
 
 const app = express();
 app.use(express.json({ limit: '50mb' }));
@@ -84,6 +94,8 @@ app.post('/api/backup/restore', async (req, res) => {
     // pre-restore snapshot (best-effort — doesn't fail the restore if backup is disabled)
     const preSnap = await BackupService.triggerManual().catch(() => null);
     const result = await BackupService.restoreFromBackup(name);
+    // Route-level caches still hold the pre-restore rows.
+    LruCache.clearAll();
     res.json({
       data: { ...result, preRestoreAt: preSnap?.at || null },
       error: null
@@ -129,8 +141,33 @@ if (existsSync(path.join(WEB_DIR, 'index.html'))) {
 
 app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
 
-app.listen(PORT, HOST, async () => {
+// Central error handler: malformed JSON, SQLite errors, etc. become JSON responses.
+app.use((err, _req, res, _next) => {
+  if (res.headersSent) return res.destroy();
+  const status = Number.isInteger(err?.status) && err.status >= 400 && err.status < 600 ? err.status : 500;
+  if (status >= 500) console.error('[rfq-api] request failed:', err);
+  res.status(status).json({ data: null, error: status >= 500 ? 'Internal server error' : (err.message || 'Bad request') });
+});
+
+const server = app.listen(PORT, HOST, async (err) => {
+  // Express 5 passes a listen failure (e.g. EADDRINUSE) to this callback; it is
+  // reported by the 'error' handler below.
+  if (err) return;
   console.log(`[rfq-api] http://${HOST}:${PORT}`);
-  await BackupService.runStartupBackup();
+  try {
+    await BackupService.runStartupBackup();
+  } catch (e) {
+    console.error('[backup] startup snapshot failed:', e);
+  }
   BackupService.scheduleDailyBackup();
+});
+
+server.on('error', (err) => {
+  console.error(
+    err.code === 'EADDRINUSE'
+      ? `[rfq-api] port ${PORT} is already in use — is another instance running?`
+      : '[rfq-api] server error:',
+    err.code === 'EADDRINUSE' ? '' : err
+  );
+  if (!server.listening) process.exit(1); // cannot serve at all: exit cleanly with a clear message
 });

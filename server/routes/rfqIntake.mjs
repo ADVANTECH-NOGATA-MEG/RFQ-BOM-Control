@@ -1,10 +1,9 @@
 import { Router } from 'express';
-import path from 'node:path';
-import { DATA_DIR } from '../config.mjs';
-import { JsonStore } from '../data/JsonStore.mjs';
+import { SqliteStore } from '../db/SqliteStore.mjs';
 
 const router = Router();
-const FILE = path.join(DATA_DIR, 'rfqs.json');
+// RFQs live in the SQLite 'rfqs' table (the same source as /api/rfqs).
+const readRfqs = () => SqliteStore.readAll('rfqs');
 
 const normalizeText = (value) => String(value || '').trim().toLowerCase();
 const parseDate = (value) => {
@@ -23,9 +22,9 @@ router.post('/validate', (req, res) => {
   res.json({ data: { valid: missing.length === 0, missing }, error: null });
 });
 
-router.post('/detect-duplicate', async (req, res) => {
+router.post('/detect-duplicate', (req, res) => {
   const payload = req.body || {};
-  const rows = await JsonStore.readAll(FILE);
+  const rows = readRfqs();
   const targetCustomer = normalizeText(payload.customer);
   const targetPartNo = normalizeText(payload.partNo || payload.bomPartNo);
   const targetDue = parseDate(payload.dueDate);
@@ -43,8 +42,8 @@ router.post('/detect-duplicate', async (req, res) => {
   res.json({ data: { isDuplicate: matches.length > 0, matches }, error: null });
 });
 
-router.get('/next-id', async (_req, res) => {
-  const rows = await JsonStore.readAll(FILE);
+router.get('/next-id', (_req, res) => {
+  const rows = readRfqs();
   const todayStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
   const prefix = `RFQ-${todayStr}`;
   const todayRows = rows.filter((r) => String(r.id || '').startsWith(prefix));

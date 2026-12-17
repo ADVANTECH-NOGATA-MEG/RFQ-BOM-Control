@@ -1,10 +1,18 @@
 export class LruCache {
+  static #instances = new Set();
+
+  // Drop every cache at once (e.g. after the database is restored from a backup).
+  static clearAll() {
+    for (const cache of LruCache.#instances) cache.clear();
+  }
+
   #max;
   #map;
 
   constructor(max = 10) {
     this.#max = max;
     this.#map = new Map();
+    LruCache.#instances.add(this);
   }
 
   get(key) {

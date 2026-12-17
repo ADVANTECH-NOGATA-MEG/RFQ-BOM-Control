@@ -87,6 +87,7 @@ export default function BOMTable({ initialData = null, onSave = null, onCancel =
     const perms = user?.permissions || {};
     const canEdit = perms.canEditRFQ;
     const fileInputRef = useRef(null);
+    const createdRef = useRef(false); // true once this form's new RFQ has been saved
 
     // Load BOM from library into RFQ
     const loadFromBomLibrary = (bom) => {
@@ -164,9 +165,20 @@ export default function BOMTable({ initialData = null, onSave = null, onCancel =
                 createdBy: initialData?.createdBy || user?.name || 'Unknown',
                 savedBy: user?.name || 'Unknown'
             };
-            await StorageService.saveRFQ(rfqData, { timeoutMs: 12000 });
+            // A brand-new RFQ must never overwrite one that someone else saved under the same id.
+            const isNewRfq = !initialData && !createdRef.current;
+            try {
+                await StorageService.saveRFQ(rfqData, { timeoutMs: 12000, createOnly: isNewRfq });
+            } catch (saveErr) {
+                if (!(isNewRfq && saveErr?.status === 409)) throw saveErr;
+                rfqData.id = await StorageService.getNextId();
+                setRfqId(rfqData.id);
+                await StorageService.saveRFQ(rfqData, { timeoutMs: 12000, createOnly: true });
+            }
+            createdRef.current = true;
+            const savedRfqId = rfqData.id;
             CurrencyService.recordQuoteExchangeRate({
-                rfqId,
+                rfqId: savedRfqId,
                 version,
                 rate: snapshotForSave.rate,
                 currency: displayCurrency,
@@ -181,7 +193,7 @@ export default function BOMTable({ initialData = null, onSave = null, onCancel =
             AuditService.logAction(
                 user?.name || 'Unknown',
                 'SAVE_RFQ',
-                `${rfqId} ${version}`,
+                `${savedRfqId} ${version}`,
                 `${items.length} items, total: ${CurrencyService.formatPrice(grandTotal, displayCurrency)}`
             );
 
@@ -200,7 +212,7 @@ export default function BOMTable({ initialData = null, onSave = null, onCancel =
                 }
             }
 
-            setNotification(t('bom.quotationSaved', { rfqId, version }, language));
+            setNotification(t('bom.quotationSaved', { rfqId: savedRfqId, version }, language));
             if (onSave) setTimeout(() => onSave(rfqData), 500);
             setTimeout(() => setNotification(null), 3000);
         } catch (err) {

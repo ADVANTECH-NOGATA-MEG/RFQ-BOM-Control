@@ -11,18 +11,34 @@ export const SseBroadcaster = {
 
     clients.add(res);
 
-    const heartbeat = setInterval(() => {
-      res.write(':ping\n\n');
-    }, 30_000);
-
-    req.on('close', () => {
+    let heartbeat;
+    const cleanup = () => {
       clearInterval(heartbeat);
       clients.delete(res);
-    });
+    };
+
+    heartbeat = setInterval(() => {
+      try {
+        res.write(':ping\n\n');
+      } catch {
+        cleanup();
+      }
+    }, 30_000);
+
+    // A dropped connection can surface as 'error' on res; without a listener that would throw.
+    res.on('error', cleanup);
+    res.on('close', cleanup);
+    req.on('close', cleanup);
   },
 
   broadcast(event) {
-    const payload = `data: ${JSON.stringify(event)}\n\n`;
+    let payload;
+    try {
+      payload = `data: ${JSON.stringify(event)}\n\n`;
+    } catch (e) {
+      console.error('[sse] could not serialise event:', e);
+      return;
+    }
     for (const res of clients) {
       try {
         res.write(payload);

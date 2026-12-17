@@ -39,7 +39,9 @@ async function requestOnce(base, method, path, body, { timeoutMs = DEFAULT_TIMEO
       const text = await res.text().catch(() => '');
       let msg = `API ${res.status}`;
       try { msg = JSON.parse(text)?.error || msg; } catch { /* noop */ }
-      throw new Error(`${msg} @ ${base}`);
+      const httpError = new Error(`${msg} @ ${base}`);
+      httpError.status = res.status;
+      throw httpError;
     }
     if (res.status === 204) return null;
     return res.json();
@@ -71,7 +73,9 @@ async function request(method, path, body, options = {}) {
     throw new Error('Unknown API error');
   }
   if (BASE_FALLBACKS.length > 1 && !String(lastError.message || '').includes('Bases tried:')) {
-    throw new Error(`${lastError.message}. Bases tried: ${BASE_FALLBACKS.join(', ')}`);
+    const wrapped = new Error(`${lastError.message}. Bases tried: ${BASE_FALLBACKS.join(', ')}`);
+    wrapped.status = lastError.status;
+    throw wrapped;
   }
   throw lastError;
 }

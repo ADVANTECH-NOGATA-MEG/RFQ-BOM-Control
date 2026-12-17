@@ -5,12 +5,17 @@ const ensureDir = (file) => fs.mkdir(path.dirname(file), { recursive: true });
 
 // Per-file write queue — prevents concurrent writes corrupting JSON
 const _queues = new Map();
+// The stored tail never rejects, so a failed write cannot become an unhandled
+// rejection (which would terminate the process) and cannot block later writes.
+// The caller still receives the real error through the returned promise.
 function serialize(file, fn) {
   const prev = _queues.get(file) || Promise.resolve();
-  const next = prev.then(fn).catch(fn); // always advance queue even on error
-  _queues.set(file, next.then(() => {
-    if (_queues.get(file) === next) _queues.delete(file);
-  }));
+  const next = prev.then(fn);
+  const tail = next.then(() => {}, () => {});
+  _queues.set(file, tail);
+  tail.then(() => {
+    if (_queues.get(file) === tail) _queues.delete(file);
+  });
   return next;
 }
 

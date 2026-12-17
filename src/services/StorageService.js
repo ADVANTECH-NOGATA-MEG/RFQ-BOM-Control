@@ -67,8 +67,9 @@ export const StorageService = {
     return res?.data || [];
   },
 
-  saveRFQ: async (rfq, options = {}) => {
-    await api.post('/api/rfqs', rfq, options);
+  // options.createOnly: fail with status 409 instead of overwriting an RFQ that already exists.
+  saveRFQ: async (rfq, { createOnly = false, ...options } = {}) => {
+    await api.post(createOnly ? '/api/rfqs?create=1' : '/api/rfqs', rfq, options);
   },
 
   deleteRFQ: async (id, version) => {

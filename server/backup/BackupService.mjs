@@ -2,8 +2,11 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import cron from 'node-cron';
 import { DATA_DIR, BACKUP_DIR, BACKUP_RETAIN_DAYS, BACKUP_ENABLED, BACKUP_CRON } from '../config.mjs';
+import { SqliteStore } from '../db/SqliteStore.mjs';
 
 const DATA_FILES = ['boms.json', 'rfqs.json', 'materials.json', 'users.json', 'roles.json', 'audit.json'];
+// The live data (rfqs, boms, materials, users, roles, audit) is in this SQLite file.
+const DB_FILE = 'rfq.db';
 
 async function copySnapshot(label) {
   if (!_enabled) return null;
@@ -21,6 +24,10 @@ async function copySnapshot(label) {
       if (e.code !== 'ENOENT') throw e;
     }
   }
+
+  // Online, consistent snapshot of the SQLite database (a plain file copy could miss WAL content).
+  await SqliteStore.backupTo(path.join(dest, DB_FILE));
+  copied.push(DB_FILE);
 
   await pruneOldBackups();
   return { dest, copied, at: new Date().toISOString() };
@@ -71,7 +78,7 @@ export async function listBackups({ backupDir = BACKUP_DIR } = {}) {
     let files = [];
     try {
       const folderEntries = await fs.readdir(folderPath);
-      files = folderEntries.filter(f => DATA_FILES.includes(f));
+      files = folderEntries.filter(f => DATA_FILES.includes(f) || f === DB_FILE);
     } catch { /* skip unreadable */ }
 
     results.push({ name: entry.name, date, label, files });
@@ -80,7 +87,11 @@ export async function listBackups({ backupDir = BACKUP_DIR } = {}) {
   return results.sort((a, b) => b.name.localeCompare(a.name));
 }
 
-export async function restoreFromBackup(name, { backupDir = BACKUP_DIR, dataDir = DATA_DIR } = {}) {
+export async function restoreFromBackup(name, {
+  backupDir = BACKUP_DIR,
+  dataDir = DATA_DIR,
+  restoreDb = (file) => SqliteStore.restoreFrom(file),
+} = {}) {
   if (path.basename(name) !== name || !name.match(/^\d{4}-\d{2}-\d{2}-.+$/)) {
     throw new Error('Invalid backup name');
   }
@@ -108,6 +119,16 @@ export async function restoreFromBackup(name, { backupDir = BACKUP_DIR, dataDir 
     }
   }
 
+  // Restore the SQLite data through the live connection (never overwrite an open db file).
+  const dbSrc = path.join(srcDir, DB_FILE);
+  const hasDb = await fs.access(dbSrc).then(() => true, () => false);
+  if (hasDb) {
+    await restoreDb(dbSrc);
+    restored.push(DB_FILE);
+  } else {
+    skipped.push(DB_FILE);
+  }
+
   return { restored, skipped };
 }
 
@@ -121,8 +142,13 @@ export const BackupService = {
   scheduleDailyBackup() {
     cron.schedule(BACKUP_CRON, async () => {
       if (!_enabled) return;
-      _lastBackup = await copySnapshot('scheduled');
-      if (_lastBackup) console.log(`[backup] scheduled snapshot: ${_lastBackup.dest}`);
+      try {
+        _lastBackup = await copySnapshot('scheduled');
+        if (_lastBackup) console.log(`[backup] scheduled snapshot: ${_lastBackup.dest}`);
+      } catch (e) {
+        // A failed backup must never take the server down.
+        console.error('[backup] scheduled snapshot failed:', e);
+      }
     });
   },
 

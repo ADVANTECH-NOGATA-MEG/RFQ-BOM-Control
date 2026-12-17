@@ -43,6 +43,36 @@ export function createStore(dbPath) {
       });
       tx();
     },
+
+    // Consistent online snapshot of the whole database (safe while the server is writing).
+    backupTo(dest) {
+      return db.backup(dest);
+    },
+
+    // Replace the contents of every table that exists in both databases, in one transaction.
+    restoreFrom(srcFile) {
+      db.prepare('ATTACH DATABASE ? AS bak').run(srcFile);
+      try {
+        const tableNames = (schema) => db
+          .prepare(`SELECT name FROM ${schema}.sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`)
+          .all().map((r) => r.name);
+        const mainTables = new Set(tableNames('main'));
+        const tables = tableNames('bak').filter((n) => mainTables.has(n));
+        const cols = (schema, table) => db.prepare(`PRAGMA ${schema}.table_info("${table}")`).all().map((c) => c.name);
+
+        db.transaction(() => {
+          for (const table of tables) {
+            const mainCols = new Set(cols('main', table));
+            const shared = cols('bak', table).filter((c) => mainCols.has(c)).map((c) => `"${c}"`).join(', ');
+            db.prepare(`DELETE FROM main."${table}"`).run();
+            db.prepare(`INSERT INTO main."${table}" (${shared}) SELECT ${shared} FROM bak."${table}"`).run();
+          }
+        })();
+        return tables;
+      } finally {
+        db.exec('DETACH DATABASE bak');
+      }
+    },
   };
 }
 
@@ -57,4 +87,6 @@ export const SqliteStore = {
   upsert: (table, record, extraCols) => getStore().upsert(table, record, extraCols),
   remove: (table, idCol, idValue) => getStore().remove(table, idCol, idValue),
   writeAll: (table, rows, toExtraCols) => getStore().writeAll(table, rows, toExtraCols),
+  backupTo: (dest) => getStore().backupTo(dest),
+  restoreFrom: (srcFile) => getStore().restoreFrom(srcFile),
 };
