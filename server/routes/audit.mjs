@@ -18,14 +18,22 @@ function getAll() {
 
 router.get('/', (req, res) => {
   const { user, action, dateFrom, dateTo } = req.query;
-  let filtered = getAll();
+  // Copy: sorting below must not reorder the cached array shared with other requests.
+  let filtered = [...getAll()];
   if (user) filtered = filtered.filter((r) => String(r.user_name || '').toLowerCase().includes(String(user).toLowerCase()));
   if (action && action !== 'All') filtered = filtered.filter((r) => r.action === action);
-  if (dateFrom) filtered = filtered.filter((r) => r.timestamp >= new Date(dateFrom).toISOString());
+  if (dateFrom) {
+    const from = new Date(String(dateFrom));
+    if (Number.isNaN(from.getTime())) return res.status(400).json({ data: null, error: 'dateFrom is not a valid date' });
+    const fromIso = from.toISOString();
+    filtered = filtered.filter((r) => r.timestamp >= fromIso);
+  }
   if (dateTo) {
-    const dTo = new Date(dateTo);
+    const dTo = new Date(String(dateTo));
+    if (Number.isNaN(dTo.getTime())) return res.status(400).json({ data: null, error: 'dateTo is not a valid date' });
     dTo.setHours(23, 59, 59, 999);
-    filtered = filtered.filter((r) => r.timestamp <= dTo.toISOString());
+    const toIso = dTo.toISOString();
+    filtered = filtered.filter((r) => r.timestamp <= toIso);
   }
   filtered.sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)));
   res.json({ data: filtered, error: null });

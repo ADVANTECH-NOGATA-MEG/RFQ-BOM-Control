@@ -1,10 +1,9 @@
 import { Router } from 'express';
-import path from 'node:path';
-import { DATA_DIR } from '../config.mjs';
-import { JsonStore } from '../data/JsonStore.mjs';
+import { SqliteStore } from '../db/SqliteStore.mjs';
 
 const router = Router();
-const RFQ_FILE = path.join(DATA_DIR, 'rfqs.json');
+// RFQs live in the SQLite 'rfqs' table (same source as /api/rfqs).
+const readRfqs = () => SqliteStore.readAll('rfqs');
 
 router.post('/anomaly-check', (req, res) => {
   const payload = req.body || {};
@@ -39,7 +38,7 @@ router.post('/mutation-guard', (req, res) => {
 });
 
 router.get('/summary', async (_req, res) => {
-  const rfqs = await JsonStore.readAll(RFQ_FILE);
+  const rfqs = readRfqs();
   const highRiskAlerts = rfqs.filter((r) => Number(r.marginPct || 0) < 10 && Number(r.total || 0) >= 100000).length;
   const lockedRecords = rfqs.filter((r) => ['approved', 'closed'].includes(String(r.status || '').toLowerCase())).length;
   const missingReasonCount = rfqs.filter((r) => ['approved', 'closed'].includes(String(r.status || '').toLowerCase()) && !r.changeReason).length;
@@ -55,7 +54,7 @@ router.get('/summary', async (_req, res) => {
 });
 
 router.get('/internal-control-report', async (_req, res) => {
-  const rfqs = await JsonStore.readAll(RFQ_FILE);
+  const rfqs = readRfqs();
   const now = new Date().toISOString();
   const summary = {
     totalRfqs: rfqs.length,

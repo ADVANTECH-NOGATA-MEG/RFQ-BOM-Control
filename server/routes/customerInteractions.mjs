@@ -34,6 +34,9 @@ router.post('/next-best-action', async (req, res) => {
 router.post('/followup-schedule', async (req, res) => {
   const baseDate = new Date(req.body?.baseDate || new Date()).getTime();
   const offsets = Array.isArray(req.body?.offsetsDays) ? req.body.offsetsDays : [3, 7, 14];
+  if (!Number.isFinite(baseDate) || offsets.some((d) => !Number.isFinite(Number(d)))) {
+    return res.status(400).json({ data: null, error: 'baseDate or offsetsDays is not valid' });
+  }
   const rows = offsets.map((days) => ({
     days,
     dueAt: new Date(baseDate + Number(days) * 86400000).toISOString(),

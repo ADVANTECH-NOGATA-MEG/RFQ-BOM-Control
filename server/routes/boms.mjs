@@ -48,7 +48,8 @@ router.get('/count', (_req, res) => {
 
 // GET /api/boms/:id
 router.get('/:id', (req, res) => {
-  const match = getAll().find((b) => b.id === decodeURIComponent(req.params.id));
+  // Express has already URL-decoded req.params; decoding again throws on ids containing '%'.
+  const match = getAll().find((b) => b.id === req.params.id);
   if (!match) return res.status(404).json({ data: null, error: 'Not found' });
   res.json({ data: match, error: null });
 });
@@ -78,7 +79,7 @@ router.post('/import', (req, res) => {
 
 // DELETE /api/boms/:id
 router.delete('/:id', (req, res) => {
-  const deleted = SqliteStore.remove(COLLECTION, 'id', decodeURIComponent(req.params.id));
+  const deleted = SqliteStore.remove(COLLECTION, 'id', req.params.id);
   cache.invalidate(COLLECTION);
   if (deleted) SseBroadcaster.broadcast({ collection: COLLECTION, action: 'delete', id: req.params.id });
   res.json({ data: null, meta: { deleted: deleted > 0 }, error: null });

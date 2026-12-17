@@ -1,10 +1,9 @@
 import { Router } from 'express';
-import path from 'node:path';
-import { DATA_DIR } from '../config.mjs';
-import { JsonStore } from '../data/JsonStore.mjs';
+import { SqliteStore } from '../db/SqliteStore.mjs';
 
 const router = Router();
-const RFQ_FILE = path.join(DATA_DIR, 'rfqs.json');
+// RFQs live in the SQLite 'rfqs' table (same source as /api/rfqs).
+const readRfqs = () => SqliteStore.readAll('rfqs');
 
 const CLOSED_STATUSES = new Set(['approved', 'rejected', 'closed']);
 const normalizeStatus = (status) => {
@@ -50,17 +49,17 @@ const buildOverview = (rfqs = []) => {
 };
 
 router.get('/overview', async (_req, res) => {
-  const rfqs = await JsonStore.readAll(RFQ_FILE);
+  const rfqs = readRfqs();
   res.json({ data: buildOverview(rfqs), error: null });
 });
 
 router.get('/risk', async (_req, res) => {
-  const rfqs = await JsonStore.readAll(RFQ_FILE);
+  const rfqs = readRfqs();
   res.json({ data: buildOverview(rfqs).risk, error: null });
 });
 
 router.get('/quality', async (_req, res) => {
-  const rfqs = await JsonStore.readAll(RFQ_FILE);
+  const rfqs = readRfqs();
   res.json({ data: buildOverview(rfqs).quality, error: null });
 });
 

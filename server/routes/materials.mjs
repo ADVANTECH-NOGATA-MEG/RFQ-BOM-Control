@@ -100,7 +100,7 @@ router.post('/import', (req, res) => {
 
 // DELETE /api/materials/:partNo
 router.delete('/:partNo', (req, res) => {
-  const deleted = SqliteStore.remove(COLLECTION, 'partNo', decodeURIComponent(req.params.partNo));
+  const deleted = SqliteStore.remove(COLLECTION, 'partNo', req.params.partNo);
   cache.invalidate(COLLECTION);
   if (deleted) SseBroadcaster.broadcast({ collection: COLLECTION, action: 'delete', partNo: req.params.partNo });
   res.json({ data: null, meta: { deleted: deleted > 0 }, error: null });

@@ -54,8 +54,8 @@ Expected internal API endpoints:
 
 Current internal-test implementation:
 
-- File-backed local store: `data/boms.json`
-- Server entry: `server/bom-api-server.mjs`
+- SQLite store: `data/rfq.db` (some small collections still use JSON files in `data/`)
+- Server entry: `server/index.mjs` (`server/bom-api-server.mjs` is the legacy single-file server and is no longer used)
 
 cd C:\apps\RFQ-BOM-Control          # your clone
 git pull
